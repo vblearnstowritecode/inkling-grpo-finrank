@@ -1,0 +1,8 @@
+__pycache__/
+.ruff_cache/
+.venv/
+.env*
+investigations.html
+run.ps1
+checkfmt.py
+private/

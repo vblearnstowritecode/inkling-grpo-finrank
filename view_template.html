@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinRank · Investigation review</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5ef;color:#162f32;font:16px/1.5 Segoe UI,system-ui,sans-serif;margin:auto;max-width:1080px;padding:32px 4% 64px}
+h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.15;margin:12px 0}h1{font-size:clamp(30px,4vw,48px)}h2{font-size:26px}
+header,small{font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:#486365}
+p{white-space:pre-wrap}section,.box{background:#fff;border:1px solid #d3dcd7;border-radius:13px;padding:20px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid .box{margin:0;border-top:4px solid #79919a}.grid .box:last-child{border-top-color:#067560}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:8px 5px;border-bottom:1px solid #ebefee;text-align:right}td:first-child,th:first-child{text-align:left}td:last-child{font-weight:650;color:#006354}select,button{border-radius:6px;padding:8px;border:1px solid #a3b5b1;background:white;font:inherit;color:inherit;max-width:100%;cursor:pointer}button:focus,select:focus{outline:2px solid #006354}button:hover{background:#eaf6ed}button.active{background:#145b51;color:white}nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}summary{cursor:pointer;font-weight:600}details{margin-top:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Consolas,monospace;background:#f5f7f5;padding:14px}footer,.note{font-size:14px;color:#506767}b{color:#006354}.other{color:#8f480e}a{color:#056e5e}
+@media(max-width:690px){.grid{grid-template-columns:1fr}body{padding:18px 3%}section,.box{padding:13px}table{font-size:14px}}
+</style>
+<header>FinRank &nbsp; / &nbsp; Inkling 2 Mini &nbsp; / &nbsp; Tinker</header>
+<h1>How did the analyst investigate?</h1>
+<div>30 held-out questions · 4 attempts each · 7 passages · Up to 5 reads</div>
+<section><table><thead><tr><th>Evaluation</th><th>Before</th><th>After</th></tr></thead><tbody id="metrics"></tbody></table>
+<p class="note">A correct answer earns 10 points only if the analyst opened every reference passage. Each extra read costs 2 points. Missing evidence, an incorrect answer or an invalid submission earns zero. Inkling Small assessed correctness. Python checked which passages were opened.</p></section>
+<h2>Replay an investigation</h2>
+<nav><select aria-label="Question" id="choice"></select><select aria-label="Attempt" id="trial"></select><button id="prev">Previous</button><button id="next">Next</button></nav>
+<section><small id="meta"></small><h2 id="question"></h2><details><summary>Reference answer</summary><p id="ref"></p></details></section>
+<div class="grid" id="answers"></div>
+<section><h2>Passages</h2><div class="note">The analyst saw lettered previews first. Select a letter to inspect the passage. The answer key is shown here for review only.</div><nav id="cards"></nav><p id="source"></p><pre id="text"></pre></section>
+<footer>Source: <a href="https://github.com/datanxt/FinRank">FinRank by DataNXT and contributors</a>. Questions, reference answers and labels under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Filing excerpts retain their original rights. Passage order was randomized and previews shortened. The experiment uses a custom subset and scoring rule.</footer>
+<script>
+const {stats,data}=/*DATA*/;
+const $=id=>document.getElementById(id),el=(name,text)=>{let x=document.createElement(name);x.textContent=text;return x};
+for(const [title,key,fmt] of [['Correct answers','correct_n',x=>x+'/120'],['Correct with all evidence','supported_n',x=>x+'/120'],['Required passages found','recall',x=>(100*x).toFixed(1)+'%'],['Mean reads','reads'],['Mean unnecessary reads','extra'],['Mean reward out of 10','reward'],['Valid submissions','valid_n',x=>x+'/120']]){
+ let tr=el('tr','');tr.append(el('td',title));for(const s of ['before','after'])tr.append(el('td',fmt?fmt(stats[s][key]):stats[s][key].toFixed(2)));$('metrics').append(tr)
+}
+data.forEach((d,i)=>$('choice').add(new Option((i+1)+' · '+d.company+' · '+d.question.slice(0,45)+'…',i)));
+for(let j=0;j<4;j++)$('trial').add(new Option('Attempt '+(j+1),j));
+function show(){
+ const q=data[+$('choice').value], pair=q.trials[+$('trial').value];$('question').textContent=q.question;$('ref').textContent=q.reference;$('meta').textContent=q.company+' · Matched seed '+pair[0].seed;
+ function open(k){const c=q.cards[k];$('source').textContent=k+' · '+c.ticker+' · '+c.doc+' · Page '+c.page+' · '+(c.gold?'Reference evidence':'Other passage');$('text').textContent=c.text;for(const b of document.querySelectorAll('#cards button'))b.classList.toggle('active',b.textContent===k)}
+ function btn(k){let b=el('button',k);b.onclick=()=>open(k);b.title=q.cards[k].preview;return b}
+ $('answers').replaceChildren();$('cards').replaceChildren();Object.keys(q.cards).forEach(k=>$('cards').append(btn(k)));
+ pair.forEach((r,j)=>{let box=el('div','');box.className='box';box.append(el('small',j?'After training':'Before training'),el('h2',r.reward+' / 10'));let route=el('nav','');for(let k of r.route)route.append(btn(k),el('span','→'));route.append(el('span',r.answer?'Submit':'Invalid'));box.append(route,el('p',(r.correct?'Correct':'No credit for answer')+' · '+(r.complete?'All evidence opened':'Missing evidence')+' · '+r.extra+' extra reads'),el('p',r.answer||'No valid final answer.'));$('answers').append(box)});open(pair[1].route[0]||pair[0].route[0]||'A')
+}
+$('choice').onchange=$('trial').onchange=show;
+for(const [id,n] of [['next',1],['prev',-1]])$(id).onclick=()=>{let i=(+$('choice').value*4 + +$('trial').value+n+120)%120;$('choice').value=Math.floor(i/4);$('trial').value=i%4;show()};show();
+</script></html>
